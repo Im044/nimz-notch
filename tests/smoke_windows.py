@@ -1,5 +1,6 @@
 """Start the real app on Windows, open it, and fail on any error. Run: python tests/smoke_windows.py"""
 
+import faulthandler
 import json
 import logging
 import os
@@ -80,6 +81,7 @@ def watchdog() -> None:
 timer = threading.Timer(150, watchdog)
 timer.daemon = True
 timer.start()
+faulthandler.dump_traceback_later(170, exit=True)
 real_start = webview.start
 webview.start = lambda *a, **kw: real_start(run, **kw)
 notch_app.main()

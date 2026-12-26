@@ -9,6 +9,7 @@ from pathlib import Path
 import webview
 
 from src.pro_state import load_pro_state, save_pro_state
+from src.winui import log_errors_to_file
 
 _WEB_DIR = Path(__file__).resolve().parent / "web_ui"
 
@@ -22,6 +23,7 @@ class SettingsAPI:
 
 
 def main() -> None:
+    log_errors_to_file()
     api = SettingsAPI()
     win = webview.create_window(
         "Nimz Notch — Settings",

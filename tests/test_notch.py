@@ -11,6 +11,7 @@ from src.config import load_config
 from src.focus_timer import FocusTimer
 from src.pro_state import ProSettings, ProState, load_pro_state, save_pro_state
 from src.telemetry import get_snapshot
+from src.winui import scale_px
 
 
 class TestNotchCore(unittest.TestCase):
@@ -85,6 +86,11 @@ class TestNotchCore(unittest.TestCase):
             self.assertEqual(load_pro_state(path).settings.theme, "glass")
             path.write_text('{"settings": {"theme": "nope"}}', encoding="utf-8")
             self.assertEqual(load_pro_state(path).settings.theme, "glass")
+
+    def test_sizes_grow_with_screen_scaling(self) -> None:
+        self.assertEqual(scale_px(640, 96), 640)
+        self.assertEqual(scale_px(640, 144), 960)
+        self.assertEqual(scale_px(260, 120), 325)
 
     def test_pro_state_persistence_roundtrip(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

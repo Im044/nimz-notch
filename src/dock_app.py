@@ -6,12 +6,14 @@ import ctypes
 import json
 import platform
 import subprocess
+import sys
 import webbrowser
 from pathlib import Path
 
 import webview
 
 from src.pro_state import load_pro_state
+from src.winui import log_errors_to_file, scale_px, window_dpi
 
 _WEB_DIR = Path(__file__).resolve().parent / "web_ui"
 
@@ -32,15 +34,17 @@ def _apply_native_capsule(win: webview.Window, w: int, h: int, radius: int) -> N
 
     def _update() -> None:
         bounds = Screen.PrimaryScreen.Bounds
-        x = max(0, (bounds.Width - w) // 2)
-        y = max(0, bounds.Height - h - 68)
+        dpi = window_dpi(native.Handle.ToInt64())
+        pw, ph = scale_px(w, dpi), scale_px(h, dpi)
+        x = max(0, (bounds.Width - pw) // 2)
+        y = max(0, bounds.Height - ph - scale_px(68, dpi))
         native.MinimumSize = Size(10, 10)
-        native.Size = Size(w, h)
+        native.Size = Size(pw, ph)
         native.Location = Point(x, y)
         hwnd = native.Handle.ToInt64()
         gdi32 = ctypes.windll.gdi32
         user32 = ctypes.windll.user32
-        rgn = gdi32.CreateRoundRectRgn(0, 0, native.Width + 1, native.Height + 1, radius * 2, radius * 2)
+        rgn = gdi32.CreateRoundRectRgn(0, 0, native.Width + 1, native.Height + 1, scale_px(radius * 2, dpi), scale_px(radius * 2, dpi))
         user32.SetWindowRgn(hwnd, rgn, True)
 
     if native.InvokeRequired:
@@ -68,12 +72,13 @@ class DockAPI:
 
     def open_settings(self) -> None:
         subprocess.Popen(
-            ["pythonw", "-m", "src.settings_app"],
+            [sys.executable, "-m", "src.settings_app"],
             cwd=str(Path(__file__).resolve().parent.parent),
         )
 
 
 def main() -> None:
+    log_errors_to_file()
     dw, dh = 400, 72
     st = load_pro_state()
     api = DockAPI()

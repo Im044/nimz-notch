@@ -30,6 +30,7 @@ from src.media_controls import (
 )
 from src.pro_state import THEMES, ProState, load_pro_state, save_pro_state
 from src.telemetry import get_snapshot
+from src.winui import log_errors_to_file, scale_px, window_dpi
 
 _WEB_DIR = Path(__file__).resolve().parent / "web_ui"
 _ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -53,18 +54,21 @@ def _apply_native_capsule(
 
     def _update() -> None:
         bounds = Screen.PrimaryScreen.Bounds
-        x = max(0, (bounds.Width - w) // 2)
-        y = 0 if flat_top else 8
+        dpi = window_dpi(native.Handle.ToInt64())
+        pw, ph = scale_px(w, dpi), scale_px(h, dpi)
+        x = max(0, (bounds.Width - pw) // 2)
+        y = 0 if flat_top else scale_px(8, dpi)
         native.MinimumSize = Size(10, 10)
-        native.Size = Size(w, h)
+        native.Size = Size(pw, ph)
         native.Location = Point(x, y)
         hwnd = native.Handle.ToInt64()
         gdi32 = ctypes.windll.gdi32
         user32 = ctypes.windll.user32
         pw, ph = native.Width, native.Height
-        d = radius * 2
+        r = scale_px(radius, dpi)
+        d = r * 2
         if flat_top:
-            rgn = gdi32.CreateRoundRectRgn(0, -radius, pw + 1, ph + 1, d, d)
+            rgn = gdi32.CreateRoundRectRgn(0, -r, pw + 1, ph + 1, d, d)
             clip = gdi32.CreateRectRgn(0, 0, pw + 1, ph + 1)
             gdi32.CombineRgn(rgn, rgn, clip, 1)
             gdi32.DeleteObject(clip)
@@ -81,15 +85,19 @@ def _apply_native_capsule(
 def _get_clipboard_text() -> str:
     if platform.system() != "Windows":
         return ""
-    user32 = ctypes.windll.user32
-    kernel32 = ctypes.windll.kernel32
-    if not user32.OpenClipboard(0):
+    user32 = ctypes.WinDLL("user32")
+    kernel32 = ctypes.WinDLL("kernel32")
+    # Handles are pointer sized; without these types they are cut to 32 bits.
+    user32.OpenClipboard.argtypes = [ctypes.c_void_p]
+    user32.GetClipboardData.restype = ctypes.c_void_p
+    kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
+    kernel32.GlobalLock.restype = ctypes.c_void_p
+    kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+    if not user32.OpenClipboard(None):
         return ""
     try:
-        handle = user32.GetClipboardData(13)
-        if not handle:
-            return ""
-        ptr = kernel32.GlobalLock(handle)
+        handle = user32.GetClipboardData(13)  # CF_UNICODETEXT
+        ptr = kernel32.GlobalLock(handle) if handle else None
         if not ptr:
             return ""
         try:
@@ -103,82 +111,84 @@ def _get_clipboard_text() -> str:
 def _set_clipboard_text(text: str) -> None:
     if platform.system() != "Windows":
         return
-    subprocess.run(["clip"], input=text.encode("utf-16-le"), check=False)
+    # "utf-16" adds the byte order mark clip.exe needs to read Unicode.
+    subprocess.run(["clip"], input=text.encode("utf-16"), check=False,
+                   creationflags=subprocess.CREATE_NO_WINDOW)
 
 
 class NotchAPI:
     def __init__(self) -> None:
-        self.cfg = load_config()
-        self.state: ProState = load_pro_state()
-        self.shelf = ClipboardShelf(limit=self.cfg.clipboard_limit)
-        self.timer = FocusTimer(
-            focus_minutes=self.cfg.pomodoro_minutes,
-            break_minutes=self.cfg.break_minutes,
+        self._cfg = load_config()
+        self._state: ProState = load_pro_state()
+        self._shelf = ClipboardShelf(limit=self._cfg.clipboard_limit)
+        self._timer = FocusTimer(
+            focus_minutes=self._cfg.pomodoro_minutes,
+            break_minutes=self._cfg.break_minutes,
         )
-        self.expanded = False
-        self.last_clip = ""
+        self._expanded = False
+        self._last_clip = ""
         self._applied: tuple[object, ...] | None = None
         self._last_tick_ts = time.monotonic()
-        self.notch_win: webview.Window | None = None
+        self._notch_win: webview.Window | None = None
         self._dock_proc: subprocess.Popen[bytes] | None = None
 
     def _notch_dimensions(self, expanded: bool) -> tuple[int, int]:
         if expanded:
             return 640, 260
-        w = 210 if self.state.settings.minimal_notch else 260
+        w = 210 if self._state.settings.minimal_notch else 260
         return w, 40
 
     def _apply_notch_bounds(self, expanded: bool) -> None:
-        if self.notch_win is None:
+        if self._notch_win is None:
             return
         w, h = self._notch_dimensions(expanded)
         radius = 24 if expanded else 20
         _apply_native_capsule(
-            self.notch_win, w, h, radius,
-            flat_top=(self.state.settings.shape == "attached"),
+            self._notch_win, w, h, radius,
+            flat_top=(self._state.settings.shape == "attached"),
         )
 
     def set_expanded(self, val: bool) -> None:
-        self.expanded = bool(val)
-        self._apply_notch_bounds(self.expanded)
+        self._expanded = bool(val)
+        self._apply_notch_bounds(self._expanded)
 
     def get_state(self) -> dict[str, object]:
         now = time.monotonic()
         if now - self._last_tick_ts >= 0.95:
             self._last_tick_ts = now
-            self.state = load_pro_state()
-            self.timer.tick()
+            self._state = load_pro_state()
+            self._timer.tick()
             clip = _get_clipboard_text()
-            if clip and clip != self.last_clip:
-                self.last_clip = clip
-                self.shelf.add(clip)
+            if clip and clip != self._last_clip:
+                self._last_clip = clip
+                self._shelf.add(clip)
             self._apply_setting_changes()
         snap = get_snapshot()
         return {
-            "settings": asdict(self.state.settings),
+            "settings": asdict(self._state.settings),
             "snap": asdict(snap),
             "timer": {
-                "formatted": self.timer.formatted(),
-                "running": self.timer.running,
-                "mode": self.timer.mode,
-                "fraction_left": self.timer.fraction_left(),
+                "formatted": self._timer.formatted(),
+                "running": self._timer.running,
+                "mode": self._timer.mode,
+                "fraction_left": self._timer.fraction_left(),
             },
-            "water_cups": self.state.water_cups,
-            "tasks": self.state.tasks,
-            "files": self.state.file_shelf,
-            "clipboard": self.shelf.items(),
-            "teleprompter_text": self.state.teleprompter_text,
-            "notes": self.state.notes,
+            "water_cups": self._state.water_cups,
+            "tasks": self._state.tasks,
+            "files": self._state.file_shelf,
+            "clipboard": self._shelf.items(),
+            "teleprompter_text": self._state.teleprompter_text,
+            "notes": self._state.notes,
         }
 
     def _apply_setting_changes(self) -> None:
         """Resize the notch and start or stop the dock when settings change."""
-        s = self.state.settings
+        s = self._state.settings
         current = (s.shape, s.minimal_notch, s.dock_enabled)
         if current == self._applied:
             return
         self._applied = current
-        self._apply_notch_bounds(self.expanded)
+        self._apply_notch_bounds(self._expanded)
         self.sync_dock()
 
     def media_action(self, act: str) -> None:
@@ -199,74 +209,74 @@ class NotchAPI:
 
     def focus_action(self, act: str) -> dict[str, object]:
         if act == "toggle":
-            self.timer.toggle()
+            self._timer.toggle()
         elif act == "reset":
-            self.timer.reset()
+            self._timer.reset()
         elif act == "preset_25":
-            self.timer.set_preset(25, "Focus")
+            self._timer.set_preset(25, "Focus")
         elif act == "preset_15":
-            self.timer.set_preset(15, "Focus")
+            self._timer.set_preset(15, "Focus")
         elif act == "preset_5":
-            self.timer.set_preset(5, "Break")
+            self._timer.set_preset(5, "Break")
         return self.get_state()
 
     def water_action(self, act: str) -> dict[str, object]:
         if act == "add":
-            self.state.water_cups += 1
+            self._state.water_cups += 1
         elif act == "reset":
-            self.state.water_cups = 0
-        save_pro_state(self.state)
+            self._state.water_cups = 0
+        save_pro_state(self._state)
         return self.get_state()
 
     def task_action(self, act: str, arg: object = None) -> dict[str, object]:
         if act == "add" and isinstance(arg, str) and arg.strip():
-            self.state.tasks.append({"text": arg.strip(), "done": False})
-        elif act == "toggle" and isinstance(arg, int) and 0 <= arg < len(self.state.tasks):
-            self.state.tasks[arg]["done"] = not bool(self.state.tasks[arg]["done"])
+            self._state.tasks.append({"text": arg.strip(), "done": False})
+        elif act == "toggle" and isinstance(arg, int) and 0 <= arg < len(self._state.tasks):
+            self._state.tasks[arg]["done"] = not bool(self._state.tasks[arg]["done"])
         elif act == "clear_done":
-            self.state.tasks = [t for t in self.state.tasks if not t.get("done")]
-        save_pro_state(self.state)
+            self._state.tasks = [t for t in self._state.tasks if not t.get("done")]
+        save_pro_state(self._state)
         return self.get_state()
 
     def shelf_action(self, act: str, arg: str = "") -> dict[str, object]:
-        if act == "add_file" and self.notch_win is not None:
-            chosen = self.notch_win.create_file_dialog(webview.OPEN_DIALOG)
+        if act == "add_file" and self._notch_win is not None:
+            chosen = self._notch_win.create_file_dialog(webview.OPEN_DIALOG)
             if chosen:
                 path = chosen[0]
-                if path not in self.state.file_shelf:
-                    self.state.file_shelf.insert(0, path)
-                    self.state.file_shelf = self.state.file_shelf[:8]
-                    save_pro_state(self.state)
+                if path not in self._state.file_shelf:
+                    self._state.file_shelf.insert(0, path)
+                    self._state.file_shelf = self._state.file_shelf[:8]
+                    save_pro_state(self._state)
         elif act == "open_file" and arg and Path(arg).exists() and platform.system() == "Windows":
             os.startfile(arg)
         return self.get_state()
 
     def clipboard_copy(self, text: str) -> None:
-        self.last_clip = text
+        self._last_clip = text
         _set_clipboard_text(text)
 
     def save_prompter(self, text: str) -> None:
-        self.state.teleprompter_text = text
-        save_pro_state(self.state)
+        self._state.teleprompter_text = text
+        save_pro_state(self._state)
 
     def save_notes(self, text: str) -> None:
-        self.state.notes = text
-        save_pro_state(self.state)
+        self._state.notes = text
+        save_pro_state(self._state)
 
     def next_style(self) -> dict[str, object]:
         names = list(THEMES)
-        current = names.index(self.state.settings.theme)
-        self.state.settings.theme = names[(current + 1) % len(names)]
-        save_pro_state(self.state)
+        current = names.index(self._state.settings.theme)
+        self._state.settings.theme = names[(current + 1) % len(names)]
+        save_pro_state(self._state)
         return self.get_state()
 
     def toggle_dock(self) -> None:
-        self.state.settings.dock_enabled = not self.state.settings.dock_enabled
-        save_pro_state(self.state)
+        self._state.settings.dock_enabled = not self._state.settings.dock_enabled
+        save_pro_state(self._state)
         self.sync_dock()
 
     def sync_dock(self) -> None:
-        if self.state.settings.dock_enabled:
+        if self._state.settings.dock_enabled:
             if self._dock_proc is None or self._dock_proc.poll() is not None:
                 pyw = str(Path(sys.executable).with_name("pythonw.exe"))
                 if not Path(pyw).exists():
@@ -300,11 +310,12 @@ class NotchAPI:
     def quit_app(self) -> None:
         if self._dock_proc is not None and self._dock_proc.poll() is None:
             self._dock_proc.terminate()
-        if self.notch_win is not None:
-            self.notch_win.destroy()
+        if self._notch_win is not None:
+            self._notch_win.destroy()
 
 
 def main() -> None:
+    log_errors_to_file()
     api = NotchAPI()
     nw, nh = api._notch_dimensions(False)
 
@@ -319,7 +330,7 @@ def main() -> None:
         resizable=False,
         background_color="#000000",
     )
-    api.notch_win = notch_win
+    api._notch_win = notch_win
 
     def _on_loaded() -> None:
         api._apply_notch_bounds(False)
