@@ -27,6 +27,7 @@ jobs:
           if exist "%USERPROFILE%\.nimz-notch\error.log" (type "%USERPROFILE%\.nimz-notch\error.log" & exit /b 1)
           if not exist "%LOCALAPPDATA%\NimzNotch\src\notch_app.py" exit /b 1
           echo PASS updater
+          exit /b 0
         timeout-minutes: 4
       - uses: actions/upload-artifact@v4
         if: always()

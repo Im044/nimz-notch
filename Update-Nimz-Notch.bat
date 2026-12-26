@@ -24,6 +24,11 @@ del "%USERPROFILE%\.nimz-notch\error.log" >nul 2>nul
 call "%DIR%\Launch-Nimz-Notch.bat"
 echo Waiting to check for errors...
 timeout /t 10 /nobreak >nul
+powershell -NoProfile -Command "if (Get-CimInstance Win32_Process -Filter \"Name like 'python%%'\" | Where-Object { $_.CommandLine -match 'src\.notch_app' }) { exit 0 } else { exit 1 }"
+if errorlevel 1 (
+    echo Nimz Notch did not start. Run this to see why:  cd /d "%DIR%" ^&^& python -m src.notch_app
+    goto :failed
+)
 if exist "%USERPROFILE%\.nimz-notch\error.log" (
     echo Nimz Notch reported errors. Send this file for a fix:
     echo %USERPROFILE%\.nimz-notch\error.log
