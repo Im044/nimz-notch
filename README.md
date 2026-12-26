@@ -22,6 +22,11 @@ An original, **MIT-licensed** Windows Dynamic Island & Floating Dock utility bui
 
 ## Quick Start (Windows)
 
+Download and double-click `Update-Nimz-Notch.bat` to install or update (needs Git and Python 3.10+).
+Errors are written to `~/.nimz-notch/error.log`.
+
+Or set it up by hand:
+
 ```bash
 git clone https://github.com/Im044/nimz-notch.git
 cd nimz-notch

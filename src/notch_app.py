@@ -111,9 +111,32 @@ def _get_clipboard_text() -> str:
 def _set_clipboard_text(text: str) -> None:
     if platform.system() != "Windows":
         return
-    # "utf-16" adds the byte order mark clip.exe needs to read Unicode.
-    subprocess.run(["clip"], input=text.encode("utf-16"), check=False,
-                   creationflags=subprocess.CREATE_NO_WINDOW)
+    user32 = ctypes.WinDLL("user32")
+    kernel32 = ctypes.WinDLL("kernel32")
+    user32.OpenClipboard.argtypes = [ctypes.c_void_p]
+    user32.SetClipboardData.argtypes = [ctypes.c_uint, ctypes.c_void_p]
+    user32.SetClipboardData.restype = ctypes.c_void_p
+    kernel32.GlobalAlloc.argtypes = [ctypes.c_uint, ctypes.c_size_t]
+    kernel32.GlobalAlloc.restype = ctypes.c_void_p
+    kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
+    kernel32.GlobalLock.restype = ctypes.c_void_p
+    kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+    kernel32.GlobalFree.argtypes = [ctypes.c_void_p]
+    data = ctypes.create_unicode_buffer(text)
+    if not user32.OpenClipboard(None):
+        return
+    try:
+        user32.EmptyClipboard()
+        handle = kernel32.GlobalAlloc(0x0002, ctypes.sizeof(data))  # GMEM_MOVEABLE
+        ptr = kernel32.GlobalLock(handle) if handle else None
+        if not ptr:
+            return
+        ctypes.memmove(ptr, data, ctypes.sizeof(data))
+        kernel32.GlobalUnlock(handle)
+        if not user32.SetClipboardData(13, handle):  # Windows owns it on success
+            kernel32.GlobalFree(handle)
+    finally:
+        user32.CloseClipboard()
 
 
 class NotchAPI:

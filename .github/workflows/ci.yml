@@ -18,6 +18,16 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: python -u tests/smoke_windows.py
         timeout-minutes: 5
+      # Run the updater the way a user would (it installs from main), then check for errors.
+      - name: Run the updater twice
+        shell: cmd
+        run: |
+          call Update-Nimz-Notch.bat < nul
+          call Update-Nimz-Notch.bat < nul
+          if exist "%USERPROFILE%\.nimz-notch\error.log" (type "%USERPROFILE%\.nimz-notch\error.log" & exit /b 1)
+          if not exist "%LOCALAPPDATA%\NimzNotch\src\notch_app.py" exit /b 1
+          echo PASS updater
+        timeout-minutes: 4
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: smoke-shots, path: smoke-shots }
