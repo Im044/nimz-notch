@@ -35,9 +35,9 @@ logging.getLogger("pywebview").addHandler(Collect())
 
 
 def check(name: str, ok: bool, detail: object = "") -> None:
-    print(("PASS " if ok else "FAIL ") + name, detail, flush=True)
     if not ok:
         problems.append(name)
+    print(("PASS " if ok else "FAIL ") + name, ascii(detail), flush=True)
 
 
 def run() -> None:
@@ -66,6 +66,8 @@ def run() -> None:
         settings.terminate()
         err = settings.communicate(timeout=20)[1]
         check("settings has no errors", "Traceback" not in err and "[pywebview] Error" not in err, err[-600:])
+        global finished
+        finished = True
     except Exception as exc:  # report, then still close the app
         check("smoke run", False, repr(exc))
     finally:
@@ -82,8 +84,11 @@ timer = threading.Timer(150, watchdog)
 timer.daemon = True
 timer.start()
 faulthandler.dump_traceback_later(170, exit=True)
+finished = False
 real_start = webview.start
 webview.start = lambda *a, **kw: real_start(run, **kw)
 notch_app.main()
+if not finished:
+    problems.append("test did not reach the end")
 print("problems:", problems, flush=True)
 os._exit(1 if problems else 0)
