@@ -1,8 +1,9 @@
 [project]
 name = "nimz-notch"
-version = "3.0.0"
-description = "Original MIT-licensed Windows Dynamic Island & Floating Dock utility with Attached/Floating modes, Hover/Click open, Media, Focus & Hydration, Tasks, File+Clipboard Shelf, Teleprompter, and Settings."
+version = "4.0.0"
+description = "Original MIT-licensed Windows Dynamic Island & Frosted Glass Dock built with Edge WebView2 (HTML5/CSS3/SVG) + Python."
 readme = "README.md"
 requires-python = ">=3.10"
+dependencies = ["pywebview>=5.0"]
 license = { text = "MIT" }
 authors = [{ name = "MOHD MUFFASIL", email = "90241859+Im044@users.noreply.github.com" }]
