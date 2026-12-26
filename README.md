@@ -1,18 +1,21 @@
-# nimz-notch (v2.0.0)
+# nimz-notch (v3.0.0 Pro Edition)
 
-An original, **MIT-licensed** Windows Dynamic Island / Floating Notch utility built from scratch in zero-dependency Python (`tkinter` + `ctypes`).
+An original, **MIT-licensed** Windows Dynamic Island & Floating Dock utility built from scratch in zero-dependency Python (`tkinter` + `ctypes`).
 
 ---
 
-## What's New in v2.0.0
-- **Rounded Dynamic Island Pill**: True capsule/rounded corners via transparent-key canvas masking (`#0B1120` obsidian shell with `#14B8A6` teal hover/active border).
-- **Interruptible Easing Animation**: Smooth `cubic-bezier(0.22, 1, 0.36, 1)` expand/collapse transitions (~220ms at 60 FPS).
-- **4-Tab Control Deck**:
-  - **Overview**: Media playback controls (`|<<`, `|>`, `>>|`) with equalizer + live **CPU**, **RAM**, **Battery**, and **Disk Free** meter bars.
-  - **Focus**: Pomodoro & sprint countdown timer (`25m Focus`, `15m Sprint`, `5m Break`) with live countdown badge in the collapsed pill.
-  - **Shelf**: In-memory **Clipboard Shelf** with 1-click re-copy and in-place `"Copied ✓"` feedback.
-  - **Controls**: Audio volume (`Mute`, `Vol -`, `Vol +`), **GitHub**, **PowerShell**, **Lock PC**, and **Quit**.
-- **100% Original & Open Source (MIT)**: Zero copyrighted assets or external dependencies.
+## Features (All Unlocked, Free & Open Source)
+- **Attached or Floating Notch Shape**: Flush with the top screen edge (`Attached`) or pill-style (`Floating`), switchable live in Settings.
+- **Hover or Click to Open**: Hover-to-expand with smooth debounce or click-to-toggle, with `cubic-bezier(0.22, 1, 0.36, 1)` easing (plus optional `110ms` Fast Animation & Minimal Pill).
+- **Floating Bottom Glass Dock**: Always-on-top rounded bottom Dock with quick launchers (**Files**, **Browser**, **Terminal**, **GitHub**, **Settings**).
+- **6-Tab Pro Control Deck**:
+  - **Home**: Media playback controls (`|<<`, `|>`, `>>|`) + equalizer and live **CPU**, **RAM**, **Battery**, & **Disk Free** bars.
+  - **Focus**: Pomodoro (`25m Focus`, `15m Sprint`, `5m Break`) + **Hydration Tracker** (`+1 Cup`).
+  - **Daily**: Persistent **Task List** (add, double-click to toggle done, clear completed).
+  - **Shelf**: **File Shelf** (park & launch files) + **Clipboard Shelf** with 1-click re-copy (`Copied ✓`).
+  - **Prompt**: Camera-aligned **Teleprompter** with Play/Pause, Top reset, and `1x`–`3x` scroll speed.
+  - **More**: Audio volume (`Mute`, `Vol -`, `Vol +`), **Dock toggle**, **Settings**, **GitHub**, **PowerShell**, **Lock PC**, and **Quit**.
+- **Themes**: `Obsidian`, `Midnight`, `Teal`, and `Light` — persisted in `~/.nimz-notch/state.json`.
 
 ---
 
@@ -34,10 +37,6 @@ python -m unittest discover -s tests -v
 ```
 
 ---
-
-## Branches
-- `main` — Stable release branch
-- `dev` — Active development branch
 
 ## License
 MIT — see [LICENSE](./LICENSE).

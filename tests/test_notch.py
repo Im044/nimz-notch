@@ -1,12 +1,15 @@
-"""Unit tests for Nimz Notch."""
+"""Unit tests for Nimz Notch Pro."""
 
 from __future__ import annotations
 
+import tempfile
 import unittest
+from pathlib import Path
 
 from src.clipboard_shelf import ClipboardShelf
 from src.config import load_config
 from src.focus_timer import FocusTimer
+from src.pro_state import ProSettings, ProState, load_pro_state, save_pro_state
 from src.telemetry import get_snapshot
 
 
@@ -27,7 +30,7 @@ class TestNotchCore(unittest.TestCase):
         shelf.add("first")
         shelf.add("second")
         shelf.add("third")
-        shelf.add("first")  # moves to top without duplicating
+        shelf.add("first")
         self.assertEqual(shelf.items(), ["first", "third", "second"])
 
         shelf.add("fourth")
@@ -55,6 +58,34 @@ class TestNotchCore(unittest.TestCase):
 
         timer.reset()
         self.assertEqual(timer.formatted(), "01:00")
+
+    def test_pro_state_persistence_roundtrip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            state_path = Path(tmp) / "state.json"
+            state = ProState(
+                settings=ProSettings(
+                    shape="attached",
+                    open_mode="click",
+                    theme="midnight",
+                    dock_enabled=False,
+                    minimal_notch=True,
+                    fast_animation=True,
+                ),
+                tasks=[{"text": "Ship v3.0.0", "done": True}],
+                file_shelf=["C:/example/notes.txt"],
+                water_cups=4,
+                teleprompter_text="Hello world",
+            )
+            save_pro_state(state, state_path)
+            loaded = load_pro_state(state_path)
+            self.assertEqual(loaded.settings.shape, "attached")
+            self.assertEqual(loaded.settings.open_mode, "click")
+            self.assertEqual(loaded.settings.theme, "midnight")
+            self.assertFalse(loaded.settings.dock_enabled)
+            self.assertTrue(loaded.settings.minimal_notch)
+            self.assertEqual(loaded.water_cups, 4)
+            self.assertEqual(loaded.tasks[0]["text"], "Ship v3.0.0")
+            self.assertEqual(loaded.file_shelf, ["C:/example/notes.txt"])
 
 
 if __name__ == "__main__":
