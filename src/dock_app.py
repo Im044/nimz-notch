@@ -74,7 +74,7 @@ class DockAPI:
 
 
 def main() -> None:
-    dw, dh = 360, 56
+    dw, dh = 400, 72
     st = load_pro_state()
     api = DockAPI()
     win = webview.create_window(
@@ -86,11 +86,11 @@ def main() -> None:
         frameless=True,
         on_top=True,
         resizable=False,
-        background_color="#0e1118",
+        background_color="#0c0c0e",
     )
 
     def _on_loaded() -> None:
-        _apply_native_capsule(win, dw, dh, 22)
+        _apply_native_capsule(win, dw, dh, 18)
         win.evaluate_js(f"window.setDockTheme({json.dumps(st.settings.theme)})")
 
     win.events.loaded += _on_loaded

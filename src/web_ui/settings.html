@@ -4,146 +4,45 @@
 <meta charset="UTF-8" />
 <title>Nimz Notch — Settings</title>
 <style>
-  :root {
-    --bg: #111318; --sidebar: #161920; --card: #1c2029; --rim: rgba(255,255,255,0.08);
-    --text: #f8fafc; --muted: #94a3b8; --accent: #14b8a6; --green: #22c55e;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-  html, body {
-    width: 100%; height: 100%; background: var(--bg); color: var(--text);
-    font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-    display: flex; overflow: hidden;
-  }
-  .sidebar {
-    width: 210px; background: var(--sidebar); border-right: 1px solid var(--rim);
-    padding: 16px 12px; display: flex; flex-direction: column; gap: 6px;
-  }
-  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 14px; font-weight: 700; font-size: 14px; }
-  .brand-badge {
-    width: 24px; height: 24px; border-radius: 7px; background: linear-gradient(135deg,#14b8a6,#38bdf8);
-    display: grid; place-items: center; color: #041014; font-weight: 800; font-size: 12px;
-  }
-  .nav-btn {
-    border: none; background: transparent; color: var(--muted);
-    padding: 8px 10px; border-radius: 9px; text-align: left;
-    font-size: 12px; font-weight: 600; cursor: pointer;
-    display: flex; justify-content: space-between; align-items: center;
-  }
-  .nav-btn:hover { background: rgba(255,255,255,0.05); color: var(--text); }
-  .nav-btn.active { background: rgba(20, 184, 166, 0.16); color: var(--accent); }
-  .pro-tag { font-size: 9px; background: rgba(20,184,166,0.2); color: var(--accent); padding: 2px 6px; border-radius: 6px; }
-
-  .main { flex: 1; padding: 22px 26px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
-  .header h2 { font-size: 20px; font-weight: 700; }
-  .header p { font-size: 12px; color: var(--muted); margin-top: 2px; }
-
-  .shape-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .shape-card {
-    background: var(--card); border: 2px solid var(--rim); border-radius: 14px;
-    padding: 12px; cursor: pointer; transition: border-color 150ms ease;
-  }
-  .shape-card.active { border-color: #f59e0b; }
-  .shape-preview {
-    height: 46px; background: #262b36; border-radius: 8px;
-    display: flex; justify-content: center; margin-bottom: 10px; overflow: hidden;
-  }
-  .shape-preview.attached { align-items: flex-start; }
-  .shape-preview.floating { align-items: center; }
-  .mini-pill { width: 64px; height: 18px; background: #050608; border-radius: 999px; }
-  .shape-preview.attached .mini-pill { border-top-left-radius: 0; border-top-right-radius: 0; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
-  .shape-card h4 { font-size: 13px; }
-  .shape-card p { font-size: 11px; color: var(--muted); margin-top: 2px; }
-
-  .row-card {
-    background: var(--card); border: 1px solid var(--rim); border-radius: 12px;
-    padding: 12px 14px; display: flex; justify-content: space-between; align-items: center;
-  }
-  .row-card h4 { font-size: 13px; font-weight: 600; }
-  .row-card p { font-size: 11px; color: var(--muted); margin-top: 2px; }
-
-  .seg { display: flex; background: #111318; padding: 3px; border-radius: 9px; gap: 3px; }
-  .seg button {
-    border: none; background: transparent; color: var(--muted);
-    padding: 5px 12px; border-radius: 7px; font-size: 11px; font-weight: 600; cursor: pointer;
-  }
-  .seg button.active { background: #2d3340; color: var(--text); }
-
-  .switch {
-    width: 40px; height: 22px; border-radius: 999px; background: #334155;
-    position: relative; cursor: pointer; transition: background 150ms ease; border: none;
-  }
-  .switch::after {
-    content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
-    border-radius: 50%; background: #fff; transition: transform 150ms ease;
-  }
-  .switch.on { background: var(--green); }
-  .switch.on::after { transform: translateX(18px); }
+  :root { --bg:#0c0c0e; --surface:#1b1b1e; --line:#2e2e33; --text:#fff; --muted:#98989f; --accent:#0a84ff; --on-accent:#fff; }
+  [data-theme="midnight"] { --bg:#05070f; --surface:#141a2e; --line:#263052; --accent:#7d7aff; }
+  [data-theme="teal"] { --bg:#081413; --surface:#10201f; --line:#1f3a38; --accent:#40c8b4; }
+  [data-theme="light"] { --bg:#F4F3FF; --surface:#FFFFFF; --line:#D9D6F0; --text:#1C1830; --muted:#5D587E; --accent:#0066d6; --on-accent:#FFFFFF; }
+  [data-theme="glass"] { --bg:#0e1030; --surface:rgba(255,255,255,.1); --line:rgba(255,255,255,.2); --muted:#d3d6f5; --accent:#8ad8ff; --on-accent:#06263a; }
+  [data-theme="glass"] body { background:radial-gradient(60% 60% at 0% 0%,#6d4bd8 0,transparent 70%),radial-gradient(50% 60% at 100% 30%,#0f7f9e 0,transparent 70%),radial-gradient(60% 60% at 50% 110%,#a83a78 0,transparent 70%),#0e1030; }
+  [data-theme="glass"] .row { box-shadow:inset 0 1px 0 rgba(255,255,255,.25); }
+  [data-theme="retro"] { --bg:#1d1712; --surface:#2b231b; --line:#4a3c2c; --text:#f3e4c6; --muted:#bda983; --accent:#ffb347; --on-accent:#261606; }
+  * { box-sizing:border-box; margin:0; padding:0; user-select:none; }
+  html,body { width:100%; height:100%; background:var(--bg); color:var(--text); font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; font-size:13px; }
+  main { height:100%; overflow-y:auto; padding:24px 40px; }
+  h1 { font-size:26px; font-weight:600; margin-bottom:10px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:13px 18px; margin-bottom:8px; border-radius:14px; background:var(--surface); }
+  h2 { font-size:14px; font-weight:600; }
+  p { color:var(--muted); font-size:12px; margin-top:2px; }
+  button { font:inherit; color:inherit; border:0; cursor:pointer; }
+  button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .seg { display:flex; gap:3px; padding:3px; border-radius:10px; background:var(--bg); }
+  .seg button { background:none; padding:6px 14px; border-radius:8px; }
+  .seg button.active { background:var(--accent); color:var(--on-accent); font-weight:600; }
+  .switch { width:44px; height:24px; border-radius:12px; background:var(--line); position:relative; flex:none; }
+  .switch::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:transform 150ms; }
+  .switch.on { background:var(--accent); }
+  .switch.on::after { transform:translateX(20px); }
 </style>
 </head>
 <body>
-  <aside class="sidebar">
-    <div class="brand"><div class="brand-badge">N</div>Nimz Notch <span class="pro-tag">PRO</span></div>
-    <button class="nav-btn active">Appearance</button>
-    <button class="nav-btn" onclick="scrollToEl('dockSection')">Dock <span class="pro-tag">UNLOCKED</span></button>
-    <button class="nav-btn" onclick="scrollToEl('behaviorSection')">Behavior</button>
-  </aside>
-
-  <main class="main">
-    <div class="header">
-      <h2>Appearance</h2>
-      <p>Notch shape, theme, and visual effects — all Pro features unlocked.</p>
-    </div>
-
-    <div class="shape-grid">
-      <div class="shape-card" id="shape-attached" onclick="setOpt('shape','attached')">
-        <div class="shape-preview attached"><div class="mini-pill"></div></div>
-        <h4>Attached</h4>
-        <p>Flush with the top screen edge</p>
-      </div>
-      <div class="shape-card" id="shape-floating" onclick="setOpt('shape','floating')">
-        <div class="shape-preview floating"><div class="mini-pill"></div></div>
-        <h4>Floating</h4>
-        <p>Set apart as a capsule pill</p>
-      </div>
-    </div>
-
-    <div class="row-card">
-      <div><h4>Theme Color</h4><p>Obsidian, Midnight, Aurora Teal, or Light Frost</p></div>
-      <div class="seg" id="themeSeg">
-        <button data-v="obsidian" onclick="setOpt('theme','obsidian')">Obsidian</button>
-        <button data-v="midnight" onclick="setOpt('theme','midnight')">Midnight</button>
-        <button data-v="teal" onclick="setOpt('theme','teal')">Teal</button>
-        <button data-v="light" onclick="setOpt('theme','light')">Light</button>
-      </div>
-    </div>
-
-    <div class="row-card" id="behaviorSection">
-      <div><h4>How to open</h4><p>Choose what expands the notch when compact</p></div>
-      <div class="seg" id="openSeg">
-        <button data-v="hover" onclick="setOpt('open_mode','hover')">Hover</button>
-        <button data-v="click" onclick="setOpt('open_mode','click')">Click</button>
-      </div>
-    </div>
-
-    <div class="row-card" id="dockSection">
-      <div><h4>Floating Bottom Dock (Pro)</h4><p>macOS-style frosted glass dock with icon magnification</p></div>
-      <button class="switch" id="sw-dock" onclick="toggleBool('dock_enabled')"></button>
-    </div>
-
-    <div class="row-card">
-      <div><h4>Minimal notch</h4><p>Make the compact pill narrower</p></div>
-      <button class="switch" id="sw-minimal" onclick="toggleBool('minimal_notch')"></button>
-    </div>
-
-    <div class="row-card">
-      <div><h4>Fast animation</h4><p>Shortens the open and close transitions (120ms)</p></div>
-      <button class="switch" id="sw-fast" onclick="toggleBool('fast_animation')"></button>
-    </div>
+  <main>
+    <h1>Settings</h1>
+    <div class="row"><div><h2>Shape</h2><p>Sit against the top edge, or float just below it</p></div><div class="seg" id="shapeSeg"><button data-v="attached" onclick="setOpt('shape','attached')">Attached</button><button data-v="floating" onclick="setOpt('shape','floating')">Floating</button></div></div>
+    <div class="row"><div><h2>Theme</h2><p>Colours for the notch, dock and this window</p></div><div class="seg" id="themeSeg"><button data-v="glass" onclick="setOpt('theme','glass')">Glass</button><button data-v="retro" onclick="setOpt('theme','retro')">Retro</button><button data-v="obsidian" onclick="setOpt('theme','obsidian')">Black</button><button data-v="midnight" onclick="setOpt('theme','midnight')">Night</button><button data-v="teal" onclick="setOpt('theme','teal')">Lagoon</button><button data-v="light" onclick="setOpt('theme','light')">Paper</button></div></div>
+    <div class="row"><div><h2>Open with</h2><p>How the small notch expands</p></div><div class="seg" id="openSeg"><button data-v="hover" onclick="setOpt('open_mode','hover')">Hover</button><button data-v="click" onclick="setOpt('open_mode','click')">Click</button></div></div>
+    <div class="row"><div><h2>Dock</h2><p>Shortcut bar at the bottom of the screen</p></div><button class="switch" id="sw-dock" aria-label="Dock" onclick="toggleBool('dock_enabled')"></button></div>
+    <div class="row"><div><h2>Narrow notch</h2><p>Make the small notch take less room</p></div><button class="switch" id="sw-minimal" aria-label="Narrow notch" onclick="toggleBool('minimal_notch')"></button></div>
+    <div class="row"><div><h2>Fast animation</h2><p>Shorten transitions</p></div><button class="switch" id="sw-fast" aria-label="Fast animation" onclick="toggleBool('fast_animation')"></button></div>
   </main>
 
 <script>
   let cur = {};
-  function scrollToEl(id) { document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); }
   function setOpt(k, v) {
     cur[k] = v;
     render();
@@ -153,13 +52,11 @@
     setOpt(k, !cur[k]);
   }
   function render() {
-    document.getElementById("shape-attached").classList.toggle("active", cur.shape === "attached");
-    document.getElementById("shape-floating").classList.toggle("active", cur.shape !== "attached");
-    document.querySelectorAll("#themeSeg button").forEach(b => b.classList.toggle("active", b.dataset.v === cur.theme));
-    document.querySelectorAll("#openSeg button").forEach(b => b.classList.toggle("active", b.dataset.v === cur.open_mode));
-    document.getElementById("sw-dock").classList.toggle("on", !!cur.dock_enabled);
-    document.getElementById("sw-minimal").classList.toggle("on", !!cur.minimal_notch);
-    document.getElementById("sw-fast").classList.toggle("on", !!cur.fast_animation);
+    document.documentElement.dataset.theme = cur.theme;
+    for (const [id, key] of [["shapeSeg","shape"], ["themeSeg","theme"], ["openSeg","open_mode"]])
+      document.querySelectorAll("#" + id + " button").forEach(b => b.classList.toggle("active", b.dataset.v === cur[key]));
+    for (const [id, key] of [["sw-dock","dock_enabled"], ["sw-minimal","minimal_notch"], ["sw-fast","fast_animation"]])
+      document.getElementById(id).classList.toggle("on", !!cur[key]);
   }
   window.loadSettings = function(s) { cur = Object.assign({}, s); render(); };
 </script>

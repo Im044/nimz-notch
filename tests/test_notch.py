@@ -59,6 +59,33 @@ class TestNotchCore(unittest.TestCase):
         timer.reset()
         self.assertEqual(timer.formatted(), "01:00")
 
+    def test_focus_timer_reports_remaining_fraction(self) -> None:
+        timer = FocusTimer(focus_minutes=25, break_minutes=5)
+        self.assertEqual(timer.fraction_left(), 1.0)
+        timer.set_preset(1, "Focus")
+        timer.toggle()
+        for _ in range(30):
+            timer.tick()
+        self.assertEqual(timer.fraction_left(), 0.5)
+        timer.reset()
+        self.assertEqual(timer.fraction_left(), 1.0)
+
+    def test_new_styles_and_notes_are_saved(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.json"
+            for theme in ("glass", "retro"):
+                save_pro_state(ProState(settings=ProSettings(theme=theme), notes="call Sam"), path)
+                loaded = load_pro_state(path)
+                self.assertEqual(loaded.settings.theme, theme)
+                self.assertEqual(loaded.notes, "call Sam")
+
+    def test_new_installs_start_with_glass(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.json"
+            self.assertEqual(load_pro_state(path).settings.theme, "glass")
+            path.write_text('{"settings": {"theme": "nope"}}', encoding="utf-8")
+            self.assertEqual(load_pro_state(path).settings.theme, "glass")
+
     def test_pro_state_persistence_roundtrip(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             state_path = Path(tmp) / "state.json"

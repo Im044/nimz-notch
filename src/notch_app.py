@@ -28,7 +28,7 @@ from src.media_controls import (
     volume_mute,
     volume_up,
 )
-from src.pro_state import ProState, load_pro_state, save_pro_state
+from src.pro_state import THEMES, ProState, load_pro_state, save_pro_state
 from src.telemetry import get_snapshot
 
 _WEB_DIR = Path(__file__).resolve().parent / "web_ui"
@@ -117,13 +117,14 @@ class NotchAPI:
         )
         self.expanded = False
         self.last_clip = ""
+        self._applied: tuple[object, ...] | None = None
         self._last_tick_ts = time.monotonic()
         self.notch_win: webview.Window | None = None
         self._dock_proc: subprocess.Popen[bytes] | None = None
 
     def _notch_dimensions(self, expanded: bool) -> tuple[int, int]:
         if expanded:
-            return 540, 290
+            return 640, 260
         w = 210 if self.state.settings.minimal_notch else 260
         return w, 40
 
@@ -151,6 +152,7 @@ class NotchAPI:
             if clip and clip != self.last_clip:
                 self.last_clip = clip
                 self.shelf.add(clip)
+            self._apply_setting_changes()
         snap = get_snapshot()
         return {
             "settings": asdict(self.state.settings),
@@ -159,13 +161,25 @@ class NotchAPI:
                 "formatted": self.timer.formatted(),
                 "running": self.timer.running,
                 "mode": self.timer.mode,
+                "fraction_left": self.timer.fraction_left(),
             },
             "water_cups": self.state.water_cups,
             "tasks": self.state.tasks,
             "files": self.state.file_shelf,
             "clipboard": self.shelf.items(),
             "teleprompter_text": self.state.teleprompter_text,
+            "notes": self.state.notes,
         }
+
+    def _apply_setting_changes(self) -> None:
+        """Resize the notch and start or stop the dock when settings change."""
+        s = self.state.settings
+        current = (s.shape, s.minimal_notch, s.dock_enabled)
+        if current == self._applied:
+            return
+        self._applied = current
+        self._apply_notch_bounds(self.expanded)
+        self.sync_dock()
 
     def media_action(self, act: str) -> None:
         if act == "play_pause":
@@ -235,6 +249,17 @@ class NotchAPI:
         self.state.teleprompter_text = text
         save_pro_state(self.state)
 
+    def save_notes(self, text: str) -> None:
+        self.state.notes = text
+        save_pro_state(self.state)
+
+    def next_style(self) -> dict[str, object]:
+        names = list(THEMES)
+        current = names.index(self.state.settings.theme)
+        self.state.settings.theme = names[(current + 1) % len(names)]
+        save_pro_state(self.state)
+        return self.get_state()
+
     def toggle_dock(self) -> None:
         self.state.settings.dock_enabled = not self.state.settings.dock_enabled
         save_pro_state(self.state)
@@ -292,7 +317,7 @@ def main() -> None:
         frameless=True,
         on_top=True,
         resizable=False,
-        background_color="#050608",
+        background_color="#000000",
     )
     api.notch_win = notch_win
 

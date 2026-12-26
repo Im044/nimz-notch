@@ -11,11 +11,13 @@ class FocusTimer:
         self.break_seconds = max(60, break_minutes * 60)
         self.mode: str = "Focus"
         self.remaining_seconds: int = self.focus_seconds
+        self.total_seconds: int = self.focus_seconds
         self.running: bool = False
 
     def set_preset(self, minutes: int, label: str = "Focus") -> None:
         self.mode = label
-        self.remaining_seconds = max(60, minutes * 60)
+        self.total_seconds = max(60, minutes * 60)
+        self.remaining_seconds = self.total_seconds
         self.running = False
 
     def toggle(self) -> bool:
@@ -26,9 +28,10 @@ class FocusTimer:
 
     def reset(self) -> None:
         self.running = False
-        self.remaining_seconds = (
+        self.total_seconds = (
             self.break_seconds if self.mode == "Break" else self.focus_seconds
         )
+        self.remaining_seconds = self.total_seconds
 
     def tick(self) -> bool:
         """Advance timer by 1 second when running. Returns True when it hits 0."""
@@ -40,6 +43,10 @@ class FocusTimer:
             self.running = False
             return True
         return False
+
+    def fraction_left(self) -> float:
+        """Share of the current session still to run, from 1.0 down to 0.0."""
+        return max(0.0, min(1.0, self.remaining_seconds / self.total_seconds))
 
     def formatted(self) -> str:
         mins, secs = divmod(max(0, self.remaining_seconds), 60)

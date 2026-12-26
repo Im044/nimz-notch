@@ -1,4 +1,4 @@
-"""Standalone single-window Aya-style Settings app for Nimz Notch."""
+"""Standalone single-window Settings app for Nimz Notch."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def main() -> None:
         height=540,
         resizable=False,
         on_top=True,
-        background_color="#111318",
+        background_color="#0c0c0e",
     )
 
     def _on_loaded() -> None:

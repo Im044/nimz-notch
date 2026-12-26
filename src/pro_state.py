@@ -7,6 +7,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 THEMES: dict[str, dict[str, str]] = {
+    "glass": {"shell": "#0E1030", "accent": "#8AD8FF", "text": "#FFFFFF"},
+    "retro": {"shell": "#1D1712", "accent": "#FFB347", "text": "#F3E4C6"},
     "obsidian": {
         "shell": "#0B1120",
         "card": "#111827",
@@ -60,9 +62,9 @@ THEMES: dict[str, dict[str, str]] = {
 
 @dataclass
 class ProSettings:
-    shape: str = "floating"          # "floating" | "attached"
+    shape: str = "attached"          # "floating" | "attached"
     open_mode: str = "hover"         # "hover" | "click"
-    theme: str = "obsidian"          # key in THEMES
+    theme: str = "glass"             # key in THEMES
     dock_enabled: bool = True
     minimal_notch: bool = False
     fast_animation: bool = False
@@ -74,6 +76,7 @@ class ProState:
     tasks: list[dict[str, object]] = field(default_factory=list)
     file_shelf: list[str] = field(default_factory=list)
     water_cups: int = 0
+    notes: str = ""
     teleprompter_text: str = (
         "Welcome to Nimz Notch Pro. Stay focused, keep your workflow fast, "
         "and deliver clean work every day."
@@ -95,9 +98,9 @@ def load_pro_state(path: Path | None = None) -> ProState:
 
     s_raw = raw.get("settings", {})
     settings = ProSettings(
-        shape=s_raw.get("shape", "floating") if s_raw.get("shape") in ("floating", "attached") else "floating",
+        shape=s_raw.get("shape") if s_raw.get("shape") in ("floating", "attached") else "attached",
         open_mode=s_raw.get("open_mode", "hover") if s_raw.get("open_mode") in ("hover", "click") else "hover",
-        theme=s_raw.get("theme", "obsidian") if s_raw.get("theme") in THEMES else "obsidian",
+        theme=s_raw.get("theme") if s_raw.get("theme") in THEMES else "glass",
         dock_enabled=bool(s_raw.get("dock_enabled", True)),
         minimal_notch=bool(s_raw.get("minimal_notch", False)),
         fast_animation=bool(s_raw.get("fast_animation", False)),
@@ -113,6 +116,7 @@ def load_pro_state(path: Path | None = None) -> ProState:
         tasks=tasks,
         file_shelf=files,
         water_cups=max(0, int(raw.get("water_cups", 0))),
+        notes=str(raw.get("notes", "")),
         teleprompter_text=str(raw.get("teleprompter_text", ProState().teleprompter_text)),
     )
 

@@ -8,14 +8,15 @@ An original, **MIT-licensed** Windows Dynamic Island & Floating Dock utility bui
 - **Attached or Floating Notch Shape**: Flush with the top screen edge (`Attached`) or pill-style (`Floating`), switchable live in Settings.
 - **Hover or Click to Open**: Hover-to-expand with smooth debounce or click-to-toggle, with `cubic-bezier(0.22, 1, 0.36, 1)` easing (plus optional `110ms` Fast Animation & Minimal Pill).
 - **Floating Bottom Glass Dock**: Always-on-top rounded bottom Dock with quick launchers (**Files**, **Browser**, **Terminal**, **GitHub**, **Settings**).
-- **6-Tab Pro Control Deck**:
-  - **Home**: Media playback controls (`|<<`, `|>`, `>>|`) + equalizer and live **CPU**, **RAM**, **Battery**, & **Disk Free** bars.
+- **7-Tab Control Deck** (icon tabs along the top, with media, calendar and system widgets):
+  - **Now**: Media playback controls (`|<<`, `|>`, `>>|`) + equalizer and live **CPU**, **RAM**, **Battery**, & **Disk Free** bars.
   - **Focus**: Pomodoro (`25m Focus`, `15m Sprint`, `5m Break`) + **Hydration Tracker** (`+1 Cup`).
   - **Daily**: Persistent **Task List** (add, double-click to toggle done, clear completed).
   - **Shelf**: **File Shelf** (park & launch files) + **Clipboard Shelf** with 1-click re-copy (`Copied ✓`).
+  - **Tools**: Calculator, stopwatch and saved notes.
   - **Prompt**: Camera-aligned **Teleprompter** with Play/Pause, Top reset, and `1x`–`3x` scroll speed.
   - **More**: Audio volume (`Mute`, `Vol -`, `Vol +`), **Dock toggle**, **Settings**, **GitHub**, **PowerShell**, **Lock PC**, and **Quit**.
-- **Themes**: `Obsidian`, `Midnight`, `Teal`, and `Light` — persisted in `~/.nimz-notch/state.json`.
+- **Themes**: `Glass`, `Retro`, `Black`, `Night`, `Lagoon`, and `Paper` — persisted in `~/.nimz-notch/state.json`.
 
 ---
 
@@ -24,6 +25,7 @@ An original, **MIT-licensed** Windows Dynamic Island & Floating Dock utility bui
 ```bash
 git clone https://github.com/Im044/nimz-notch.git
 cd nimz-notch
+pip install pywebview
 ```
 
 Double-click `Launch-Nimz-Notch.bat` or run:
