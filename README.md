@@ -1,16 +1,18 @@
-# nimz-notch
+# nimz-notch (v2.0.0)
 
 An original, **MIT-licensed** Windows Dynamic Island / Floating Notch utility built from scratch in zero-dependency Python (`tkinter` + `ctypes`).
 
 ---
 
-## Features
-- **Always-on-Top Floating Notch Pill**: Sits cleanly at the top-center of your Windows desktop showing live time & battery.
-- **Click-to-Expand Control Deck**:
-  - **Live Telemetry**: RAM usage, free disk space, and battery/charging status.
-  - **Clipboard Shelf**: Tracks your recent copied text snippets with 1-click re-copy.
-  - **Quick Launch**: Instant buttons for **GitHub**, **PowerShell**, and **OpenJarvis**.
-- **100% Original & Open Source (MIT)**: Written cleanly from scratch with zero copyrighted assets or external dependencies.
+## What's New in v2.0.0
+- **Rounded Dynamic Island Pill**: True capsule/rounded corners via transparent-key canvas masking (`#0B1120` obsidian shell with `#14B8A6` teal hover/active border).
+- **Interruptible Easing Animation**: Smooth `cubic-bezier(0.22, 1, 0.36, 1)` expand/collapse transitions (~220ms at 60 FPS).
+- **4-Tab Control Deck**:
+  - **Overview**: Media playback controls (`|<<`, `|>`, `>>|`) with equalizer + live **CPU**, **RAM**, **Battery**, and **Disk Free** meter bars.
+  - **Focus**: Pomodoro & sprint countdown timer (`25m Focus`, `15m Sprint`, `5m Break`) with live countdown badge in the collapsed pill.
+  - **Shelf**: In-memory **Clipboard Shelf** with 1-click re-copy and in-place `"Copied ✓"` feedback.
+  - **Controls**: Audio volume (`Mute`, `Vol -`, `Vol +`), **GitHub**, **PowerShell**, **Lock PC**, and **Quit**.
+- **100% Original & Open Source (MIT)**: Zero copyrighted assets or external dependencies.
 
 ---
 

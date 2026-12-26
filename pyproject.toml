@@ -1,7 +1,7 @@
 [project]
 name = "nimz-notch"
-version = "1.0.0"
-description = "Original MIT-licensed Windows Dynamic Island / Notch floating utility with live telemetry, clipboard shelf, and quick actions."
+version = "2.0.0"
+description = "Original MIT-licensed Windows Dynamic Island / Notch utility with rounded pill UI, eased animations, media controls, Focus timer, live telemetry, and clipboard shelf."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
