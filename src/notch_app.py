@@ -1,13 +1,12 @@
-"""Nimz Notch v4.0.0 — Modern WebView2 Glassmorphism Dynamic Island & Dock."""
+"""Nimz Notch v4.0.0 — Single-window Edge WebView2 Dynamic Island with native WinForms capsule clipping."""
 
 from __future__ import annotations
 
 import ctypes
-import json
 import os
 import platform
 import subprocess
-import threading
+import sys
 import time
 import webbrowser
 from dataclasses import asdict
@@ -33,13 +32,50 @@ from src.pro_state import ProState, load_pro_state, save_pro_state
 from src.telemetry import get_snapshot
 
 _WEB_DIR = Path(__file__).resolve().parent / "web_ui"
+_ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
-def _screen_size() -> tuple[int, int]:
-    if platform.system() == "Windows":
+def _apply_native_capsule(
+    win: webview.Window, w: int, h: int, radius: int, flat_top: bool = False
+) -> None:
+    if platform.system() != "Windows":
+        return
+    import clr
+    clr.AddReference("System.Drawing")
+    clr.AddReference("System.Windows.Forms")
+    from System import Action
+    from System.Drawing import Point, Size
+    from System.Windows.Forms import Screen
+
+    native = win.native
+    if native is None:
+        return
+
+    def _update() -> None:
+        bounds = Screen.PrimaryScreen.Bounds
+        x = max(0, (bounds.Width - w) // 2)
+        y = 0 if flat_top else 8
+        native.MinimumSize = Size(10, 10)
+        native.Size = Size(w, h)
+        native.Location = Point(x, y)
+        hwnd = native.Handle.ToInt64()
+        gdi32 = ctypes.windll.gdi32
         user32 = ctypes.windll.user32
-        return int(user32.GetSystemMetrics(0)), int(user32.GetSystemMetrics(1))
-    return 1920, 1080
+        pw, ph = native.Width, native.Height
+        d = radius * 2
+        if flat_top:
+            rgn = gdi32.CreateRoundRectRgn(0, -radius, pw + 1, ph + 1, d, d)
+            clip = gdi32.CreateRectRgn(0, 0, pw + 1, ph + 1)
+            gdi32.CombineRgn(rgn, rgn, clip, 1)
+            gdi32.DeleteObject(clip)
+        else:
+            rgn = gdi32.CreateRoundRectRgn(0, 0, pw + 1, ph + 1, d, d)
+        user32.SetWindowRgn(hwnd, rgn, True)
+
+    if native.InvokeRequired:
+        native.Invoke(Action(_update))
+    else:
+        _update()
 
 
 def _get_clipboard_text() -> str:
@@ -50,7 +86,7 @@ def _get_clipboard_text() -> str:
     if not user32.OpenClipboard(0):
         return ""
     try:
-        handle = user32.GetClipboardData(13)  # CF_UNICODETEXT
+        handle = user32.GetClipboardData(13)
         if not handle:
             return ""
         ptr = kernel32.GlobalLock(handle)
@@ -71,8 +107,6 @@ def _set_clipboard_text(text: str) -> None:
 
 
 class NotchAPI:
-    """JS-to-Python bridge for Notch, Dock, and Settings windows."""
-
     def __init__(self) -> None:
         self.cfg = load_config()
         self.state: ProState = load_pro_state()
@@ -83,38 +117,55 @@ class NotchAPI:
         )
         self.expanded = False
         self.last_clip = ""
-        self._stop_event = threading.Event()
+        self._last_tick_ts = time.monotonic()
         self.notch_win: webview.Window | None = None
-        self.dock_win: webview.Window | None = None
-        self.settings_win: webview.Window | None = None
+        self._dock_proc: subprocess.Popen[bytes] | None = None
 
-    def _notch_geometry(self, expanded: bool) -> tuple[int, int, int, int]:
-        sw, _ = _screen_size()
+    def _notch_dimensions(self, expanded: bool) -> tuple[int, int]:
         if expanded:
-            w, h = 548, 294
-        else:
-            w = 204 if self.state.settings.minimal_notch else 258
-            h = 46
-        x = max(0, (sw - w) // 2)
-        y = 0 if self.state.settings.shape == "attached" else 8
-        return w, h, x, y
+            return 540, 290
+        w = 210 if self.state.settings.minimal_notch else 260
+        return w, 40
+
+    def _apply_notch_bounds(self, expanded: bool) -> None:
+        if self.notch_win is None:
+            return
+        w, h = self._notch_dimensions(expanded)
+        radius = 24 if expanded else 20
+        _apply_native_capsule(
+            self.notch_win, w, h, radius,
+            flat_top=(self.state.settings.shape == "attached"),
+        )
 
     def set_expanded(self, val: bool) -> None:
         self.expanded = bool(val)
-        if self.notch_win is not None:
-            w, h, x, y = self._notch_geometry(self.expanded)
-            if self.expanded:
-                self.notch_win.resize(w, h)
-                self.notch_win.move(x, y)
-            else:
-                def _shrink() -> None:
-                    time.sleep(0.24)
-                    if not self.expanded and self.notch_win is not None:
-                        cw, ch, cx, cy = self._notch_geometry(False)
-                        self.notch_win.resize(cw, ch)
-                        self.notch_win.move(cx, cy)
+        self._apply_notch_bounds(self.expanded)
 
-                threading.Thread(target=_shrink, daemon=True).start()
+    def get_state(self) -> dict[str, object]:
+        now = time.monotonic()
+        if now - self._last_tick_ts >= 0.95:
+            self._last_tick_ts = now
+            self.state = load_pro_state()
+            self.timer.tick()
+            clip = _get_clipboard_text()
+            if clip and clip != self.last_clip:
+                self.last_clip = clip
+                self.shelf.add(clip)
+        snap = get_snapshot()
+        return {
+            "settings": asdict(self.state.settings),
+            "snap": asdict(snap),
+            "timer": {
+                "formatted": self.timer.formatted(),
+                "running": self.timer.running,
+                "mode": self.timer.mode,
+            },
+            "water_cups": self.state.water_cups,
+            "tasks": self.state.tasks,
+            "files": self.state.file_shelf,
+            "clipboard": self.shelf.items(),
+            "teleprompter_text": self.state.teleprompter_text,
+        }
 
     def media_action(self, act: str) -> None:
         if act == "play_pause":
@@ -132,7 +183,7 @@ class NotchAPI:
         elif act == "mute":
             volume_mute()
 
-    def focus_action(self, act: str) -> None:
+    def focus_action(self, act: str) -> dict[str, object]:
         if act == "toggle":
             self.timer.toggle()
         elif act == "reset":
@@ -143,17 +194,17 @@ class NotchAPI:
             self.timer.set_preset(15, "Focus")
         elif act == "preset_5":
             self.timer.set_preset(5, "Break")
-        self.push_state()
+        return self.get_state()
 
-    def water_action(self, act: str) -> None:
+    def water_action(self, act: str) -> dict[str, object]:
         if act == "add":
             self.state.water_cups += 1
         elif act == "reset":
             self.state.water_cups = 0
         save_pro_state(self.state)
-        self.push_state()
+        return self.get_state()
 
-    def task_action(self, act: str, arg: object = None) -> None:
+    def task_action(self, act: str, arg: object = None) -> dict[str, object]:
         if act == "add" and isinstance(arg, str) and arg.strip():
             self.state.tasks.append({"text": arg.strip(), "done": False})
         elif act == "toggle" and isinstance(arg, int) and 0 <= arg < len(self.state.tasks):
@@ -161,9 +212,9 @@ class NotchAPI:
         elif act == "clear_done":
             self.state.tasks = [t for t in self.state.tasks if not t.get("done")]
         save_pro_state(self.state)
-        self.push_state()
+        return self.get_state()
 
-    def shelf_action(self, act: str, arg: str = "") -> None:
+    def shelf_action(self, act: str, arg: str = "") -> dict[str, object]:
         if act == "add_file" and self.notch_win is not None:
             chosen = self.notch_win.create_file_dialog(webview.OPEN_DIALOG)
             if chosen:
@@ -172,9 +223,9 @@ class NotchAPI:
                     self.state.file_shelf.insert(0, path)
                     self.state.file_shelf = self.state.file_shelf[:8]
                     save_pro_state(self.state)
-                    self.push_state()
         elif act == "open_file" and arg and Path(arg).exists() and platform.system() == "Windows":
             os.startfile(arg)
+        return self.get_state()
 
     def clipboard_copy(self, text: str) -> None:
         self.last_clip = text
@@ -184,38 +235,27 @@ class NotchAPI:
         self.state.teleprompter_text = text
         save_pro_state(self.state)
 
-    def update_setting(self, key: str, value: object) -> None:
-        if hasattr(self.state.settings, key):
-            setattr(self.state.settings, key, value)
-            save_pro_state(self.state)
-            if key in ("shape", "minimal_notch"):
-                w, h, x, y = self._notch_geometry(self.expanded)
-                if self.notch_win is not None:
-                    self.notch_win.resize(w, h)
-                    self.notch_win.move(x, y)
-            if key == "dock_enabled":
-                self._sync_dock()
-            if key == "theme" and self.dock_win is not None:
-                self.dock_win.evaluate_js(f"window.setDockTheme({json.dumps(str(value))})")
-            self.push_state()
-
     def toggle_dock(self) -> None:
-        self.update_setting("dock_enabled", not self.state.settings.dock_enabled)
+        self.state.settings.dock_enabled = not self.state.settings.dock_enabled
+        save_pro_state(self.state)
+        self.sync_dock()
 
-    def _sync_dock(self) -> None:
-        if self.dock_win is None:
-            return
+    def sync_dock(self) -> None:
         if self.state.settings.dock_enabled:
-            self.dock_win.show()
-        else:
-            self.dock_win.hide()
+            if self._dock_proc is None or self._dock_proc.poll() is not None:
+                pyw = str(Path(sys.executable).with_name("pythonw.exe"))
+                if not Path(pyw).exists():
+                    pyw = sys.executable
+                self._dock_proc = subprocess.Popen([pyw, "-m", "src.dock_app"], cwd=str(_ROOT_DIR))
+        elif self._dock_proc is not None and self._dock_proc.poll() is None:
+            self._dock_proc.terminate()
+            self._dock_proc = None
 
     def open_settings(self) -> None:
-        if self.settings_win is not None:
-            self.settings_win.show()
-            self.settings_win.evaluate_js(
-                f"window.loadSettings({json.dumps(asdict(self.state.settings))})"
-            )
+        pyw = str(Path(sys.executable).with_name("pythonw.exe"))
+        if not Path(pyw).exists():
+            pyw = sys.executable
+        subprocess.Popen([pyw, "-m", "src.settings_app"], cwd=str(_ROOT_DIR))
 
     def launch_app(self, name: str) -> None:
         if name == "explorer" and platform.system() == "Windows":
@@ -233,62 +273,15 @@ class NotchAPI:
         lock_screen()
 
     def quit_app(self) -> None:
-        self._stop_event.set()
-        for w in list(webview.windows):
-            try:
-                w.destroy()
-            except Exception:
-                pass
-
-    def _payload(self) -> dict[str, object]:
-        snap = get_snapshot()
-        return {
-            "settings": asdict(self.state.settings),
-            "snap": asdict(snap),
-            "timer": {
-                "formatted": self.timer.formatted(),
-                "running": self.timer.running,
-                "mode": self.timer.mode,
-            },
-            "water_cups": self.state.water_cups,
-            "tasks": self.state.tasks,
-            "files": self.state.file_shelf,
-            "clipboard": self.shelf.items(),
-            "teleprompter_text": self.state.teleprompter_text,
-        }
-
-    def push_state(self) -> None:
-        if self.notch_win is None:
-            return
-        try:
-            self.notch_win.evaluate_js(f"window.updateState({json.dumps(self._payload())})")
-        except Exception:
-            pass
-
-    def start_loop(self) -> None:
-        def _run() -> None:
-            time.sleep(0.6)
-            if self.dock_win is not None:
-                self.dock_win.evaluate_js(
-                    f"window.setDockTheme({json.dumps(self.state.settings.theme)})"
-                )
-                self._sync_dock()
-            while not self._stop_event.is_set():
-                self.timer.tick()
-                clip = _get_clipboard_text()
-                if clip and clip != self.last_clip:
-                    self.last_clip = clip
-                    self.shelf.add(clip)
-                self.push_state()
-                time.sleep(1.0)
-
-        threading.Thread(target=_run, daemon=True).start()
+        if self._dock_proc is not None and self._dock_proc.poll() is None:
+            self._dock_proc.terminate()
+        if self.notch_win is not None:
+            self.notch_win.destroy()
 
 
 def main() -> None:
     api = NotchAPI()
-    sw, sh = _screen_size()
-    nw, nh, nx, ny = api._notch_geometry(False)
+    nw, nh = api._notch_dimensions(False)
 
     notch_win = webview.create_window(
         "Nimz Notch",
@@ -296,50 +289,19 @@ def main() -> None:
         js_api=api,
         width=nw,
         height=nh,
-        x=nx,
-        y=ny,
         frameless=True,
-        transparent=True,
         on_top=True,
         resizable=False,
+        background_color="#050608",
     )
-    dw, dh = 420, 88
-    dock_win = webview.create_window(
-        "Nimz Dock",
-        url=str(_WEB_DIR / "dock.html"),
-        js_api=api,
-        width=dw,
-        height=dh,
-        x=max(0, (sw - dw) // 2),
-        y=max(0, sh - dh - 52),
-        frameless=True,
-        transparent=True,
-        on_top=True,
-        resizable=False,
-        hidden=not api.state.settings.dock_enabled,
-    )
-    settings_win = webview.create_window(
-        "Nimz Notch — Settings",
-        url=str(_WEB_DIR / "settings.html"),
-        js_api=api,
-        width=760,
-        height=540,
-        resizable=False,
-        on_top=True,
-        hidden=True,
-    )
-
     api.notch_win = notch_win
-    api.dock_win = dock_win
-    api.settings_win = settings_win
 
-    def _hide_settings() -> bool:
-        settings_win.hide()
-        return False
+    def _on_loaded() -> None:
+        api._apply_notch_bounds(False)
+        api.sync_dock()
 
-    settings_win.events.closing += _hide_settings
-
-    webview.start(api.start_loop, gui="edgechromium")
+    notch_win.events.loaded += _on_loaded
+    webview.start(gui="edgechromium")
 
 
 if __name__ == "__main__":

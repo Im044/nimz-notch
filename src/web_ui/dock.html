@@ -6,22 +6,20 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
   html, body {
-    width: 100%; height: 100%; overflow: hidden; background: transparent;
+    width: 100%; height: 100%; overflow: hidden; background: #0e1118;
     font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-    display: flex; justify-content: center; align-items: flex-end;
-    padding-bottom: 6px;
   }
   .dock {
-    display: flex; align-items: center; gap: 10px;
-    padding: 8px 14px;
-    background: rgba(14, 17, 24, 0.88);
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 0 14px;
+    background: #0e1118;
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 22px;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   }
-  [data-theme="light"] .dock {
-    background: rgba(241, 245, 249, 0.90);
-    border-color: rgba(15, 23, 42, 0.14);
+  [data-theme="light"] body, [data-theme="light"] .dock {
+    background: #f1f5f9;
+    border-color: rgba(15, 23, 42, 0.16);
   }
   .dock-item {
     position: relative;
@@ -29,50 +27,33 @@
     border-radius: 12px;
     display: grid; place-items: center;
     cursor: pointer;
-    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease;
-    transform-origin: bottom center;
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .dock-item:hover { transform: translateY(-7px) scale(1.26); }
-  .dock-item.near { transform: translateY(-3px) scale(1.10); }
-  .dock-item:active { transform: translateY(-2px) scale(1.05); }
-
-  .tip {
-    position: absolute; top: -28px; left: 50%; transform: translateX(-50%);
-    background: rgba(10, 12, 18, 0.92); color: #f8fafc;
-    border: 1px solid rgba(255,255,255,0.12);
-    font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 7px;
-    white-space: nowrap; opacity: 0; pointer-events: none;
-    transition: opacity 120ms ease;
-  }
-  .dock-item:hover .tip { opacity: 1; }
+  .dock-item:hover { transform: scale(1.16); }
+  .dock-item.near { transform: scale(1.06); }
+  .dock-item:active { transform: scale(0.96); }
   .sep { width: 1px; height: 26px; background: rgba(255,255,255,0.14); margin: 0 2px; }
 </style>
 </head>
 <body>
 <div class="dock" id="dock">
-  <div class="dock-item" style="background:linear-gradient(135deg,#0ea5e9,#2563eb)" onclick="launch('explorer')">
-    <span class="tip">Files</span>
+  <div class="dock-item" title="Files" style="background:linear-gradient(135deg,#0ea5e9,#2563eb)" onclick="launch('explorer')">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
   </div>
-  <div class="dock-item" style="background:linear-gradient(135deg,#14b8a6,#0d9488)" onclick="launch('browser')">
-    <span class="tip">Browser</span>
+  <div class="dock-item" title="Browser" style="background:linear-gradient(135deg,#14b8a6,#0d9488)" onclick="launch('browser')">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
   </div>
-  <div class="dock-item" style="background:linear-gradient(135deg,#1e293b,#0f172a);border:1px solid rgba(255,255,255,0.14)" onclick="launch('powershell')">
-    <span class="tip">Terminal</span>
+  <div class="dock-item" title="Terminal" style="background:linear-gradient(135deg,#1e293b,#0f172a);border:1px solid rgba(255,255,255,0.14)" onclick="launch('powershell')">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
   </div>
-  <div class="dock-item" style="background:linear-gradient(135deg,#6366f1,#4f46e5)" onclick="launch('vscode')">
-    <span class="tip">VS Code</span>
+  <div class="dock-item" title="VS Code" style="background:linear-gradient(135deg,#6366f1,#4f46e5)" onclick="launch('vscode')">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
   </div>
-  <div class="dock-item" style="background:linear-gradient(135deg,#334155,#1e293b)" onclick="launch('github')">
-    <span class="tip">GitHub</span>
+  <div class="dock-item" title="GitHub" style="background:linear-gradient(135deg,#334155,#1e293b)" onclick="launch('github')">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
   </div>
   <div class="sep"></div>
-  <div class="dock-item" style="background:linear-gradient(135deg,#475569,#334155)" onclick="openSettings()">
-    <span class="tip">Settings</span>
+  <div class="dock-item" title="Settings" style="background:linear-gradient(135deg,#475569,#334155)" onclick="openSettings()">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
   </div>
 </div>
@@ -96,6 +77,13 @@
   window.setDockTheme = function(t) {
     document.documentElement.setAttribute("data-theme", t);
   };
+  window.addEventListener("pywebviewready", () => {
+    if (window.pywebview?.api?.get_state) {
+      window.pywebview.api.get_state().then(d => {
+        if (d?.settings?.theme) document.documentElement.setAttribute("data-theme", d.settings.theme);
+      });
+    }
+  });
 </script>
 </body>
 </html>
